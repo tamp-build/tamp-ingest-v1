@@ -6,9 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09 - build-run ingest (PostBuildRunAsync)
+
 ### Added
 
-- **`POST /ingest/build-run`: `PostBuildRunAsync`** (TAM-301), with `BuildRunIngestResponse` / `BuildRunRecorded`. It posts a build's status and timings to the sink as Tamp's own event stream (`--events <path>` / `TAMP_EVENTS`), unmodified. This is the role tamp-beacon held before it was retired (tamp ADR 0028). Unlike the other routes, the body is the raw stream, so the hierarchy tuple goes in the query string: client, project and version are required; commit, branch, build id, pull-request ref and flavor are sent when set. Component and actor are not part of this route. The content type is always `application/x-ndjson`, because the sink rejects any other content type before it checks auth. Several runs' files may be concatenated into one body, and re-posting a `runId` replaces that run. The response counts the lines read and ignored and lists each run recorded, so a caller can check that what it sent was stored.
+- **`POST /ingest/build-run`: `PostBuildRunAsync`** ([#18](https://github.com/tamp-build/tamp-ingest-v1/pull/18), TAM-301), with `BuildRunIngestResponse` / `BuildRunRecorded`. It posts a build's status and per-target timings to the sink as Tamp's own event stream (`--events <path>` / `TAMP_EVENTS`), unmodified. This is the role tamp-beacon held before it was retired ([tamp ADR 0028](https://github.com/tamp-build/tamp/blob/main/docs/adr/0028-retire-tamp-beacon.md)).
+  - **Query string:** unlike the other routes, the body is the raw stream, so the hierarchy tuple goes in the query string. Client, project and version are required. Commit, branch, build id, pull-request ref and flavor are sent when set.
+  - **Content type:** always `application/x-ndjson`.
+  - **Several runs per body:** files from several runs may be concatenated into one body, and re-posting a `runId` replaces that run.
+  - **Response:** counts the lines read and ignored and lists each run recorded.
+
+### Internal
+
+- GitHub Actions pinned to commit SHAs ([#16](https://github.com/tamp-build/tamp-ingest-v1/pull/16)); repository wired into SonarQube Cloud ([#15](https://github.com/tamp-build/tamp-ingest-v1/pull/15)); test stack, SourceLink and the Tamp core pin brought to current ([#17](https://github.com/tamp-build/tamp-ingest-v1/pull/17)).
 
 ## [0.7.0] - 2026-11-20 - .NET 11 in, .NET 8 and .NET 9 out
 
