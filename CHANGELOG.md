@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09 - CI run links on build runs
+
+### Added
+
+- **`PostBuildRunAsync(hierarchy, eventsNdjson, ciRunUrl, ct)`** (TFND-297): links the CI run that produced the event stream, so it shows on the run. tamp-findings stores it on every run in the body and links it as **CI** on the Build history page.
+  - **Omitted when blank:** a `null` or blank `ciRunUrl` sends no parameter. The sink answers 400 to an explicit empty value, and re-posting a run without a URL clears the stored one.
+  - **Checked before sending:** a URL that isn't absolute `https` with a host, is over 512 characters, or contains whitespace or control characters throws `ArgumentException` before the upload. That's the same check the sink makes.
+  - **Additive:** the 0.8.0 overload without `ciRunUrl` is unchanged, so 0.8.0 callers keep working without a rebuild.
+- **`BuildRunRecorded.CiRunUrl`:** the CI link the sink stored with each run in the ingest response.
+- **`BuildEvidence.BuildRuns`** (`BuildRunEvidence`): what `ReadBuildEvidenceAsync` reports about build runs. It gives the run count and the latest run's id, status, timing, targets, failed targets and `LatestCiRunUrl`. Before this, the client didn't read the section at all.
+
+
 ## [0.8.0] - 2026-12-09 - build-run ingest (PostBuildRunAsync)
 
 ### Added

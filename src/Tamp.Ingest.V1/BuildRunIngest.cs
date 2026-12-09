@@ -49,4 +49,7 @@ public sealed record BuildRunRecorded
 
     /// <summary>True when this <c>runId</c> was already stored on the build and this upload replaced it.</summary>
     public bool Replaced { get; init; }
+
+    /// <summary>The CI run link stored with this run (TFND-297), or <c>null</c> when none was sent.</summary>
+    public string? CiRunUrl { get; init; }
 }
