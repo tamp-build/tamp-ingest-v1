@@ -70,12 +70,32 @@ public sealed record BuildEvidence
     public ContainerImageEvidence? ContainerImage { get; init; }
     /// <summary>Analysis-coverage completeness, or <c>null</c>.</summary>
     public AnalysisCoverageEvidence? AnalysisCoverage { get; init; }
+    /// <summary>Tamp build runs posted with <see cref="TampIngestClient.PostBuildRunAsync(IngestHierarchy, string, string?, CancellationToken)"/>, or <c>null</c>.</summary>
+    public BuildRunEvidence? BuildRuns { get; init; }
     /// <summary>Model token usage for the scan, or <c>null</c>.</summary>
     public ScanUsageEvidence? ScanUsage { get; init; }
     /// <summary>Conformance verdicts stored.</summary>
     public int ConformanceVerdicts { get; init; }
     /// <summary>Diagnostics stored.</summary>
     public int Diagnostics { get; init; }
+}
+
+/// <summary>Tamp build runs stored for a build: how many, and the latest one.</summary>
+public sealed record BuildRunEvidence
+{
+    /// <summary>Runs stored on the build.</summary>
+    public int Runs { get; init; }
+    public string? LatestRunId { get; init; }
+    /// <summary><c>succeeded</c>, <c>failed</c>, <c>cancelled</c> or <c>incomplete</c>.</summary>
+    public string? LatestStatus { get; init; }
+    public DateTimeOffset? LatestStartedAt { get; init; }
+    public DateTimeOffset? LatestFinishedAt { get; init; }
+    public double? LatestDurationMs { get; init; }
+    public int LatestTargets { get; init; }
+    public IReadOnlyList<string> LatestFailedTargets { get; init; } = Array.Empty<string>();
+    public DateTimeOffset? LatestIngestedAt { get; init; }
+    /// <summary>The latest run's CI link, or <c>null</c> when it was posted without one.</summary>
+    public string? LatestCiRunUrl { get; init; }
 }
 
 /// <summary>Stored coverage rollup for a build.</summary>

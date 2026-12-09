@@ -8,7 +8,7 @@ using Xunit;
 namespace Tamp.Ingest.V1.Tests;
 
 /// <summary>
-/// Wire-level tests for <see cref="TampIngestClient.PostBuildRunAsync"/> (spec v1.4 §2.9, TAM-301): the tuple goes
+/// Wire-level tests for <see cref="TampIngestClient.PostBuildRunAsync(IngestHierarchy, string, string?, CancellationToken)"/> (spec v1.4 §2.9, TAM-301): the tuple goes
 /// in the query string, the body is the event stream byte-for-byte, and the content type is NDJSON (the sink
 /// rejects anything else before auth).
 /// </summary>
@@ -104,6 +104,67 @@ public class BuildRunIngestTests
         var ex = await Assert.ThrowsAsync<ApiException>(() => client.PostBuildRunAsync(Hierarchy(), Events));
         Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
         Assert.Contains("line 3 is not JSON", ex.ResponseBody);
+    }
+
+    [Fact]
+    public async Task PostBuildRun_WithCiRunUrl_SendsItLast_Escaped()
+    {
+        var (client, handler) = NewClient();
+
+        await client.PostBuildRunAsync(Hierarchy(), Events, "https://github.com/tamp-build/tamp-syft/actions/runs/48391405986");
+
+        var sent = Assert.Single(handler.Sent);
+        Assert.EndsWith("&buildId=48372435283&ciRunUrl=https%3A%2F%2Fgithub.com%2Ftamp-build%2Ftamp-syft%2Factions%2Fruns%2F48391405986", sent.Query);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task PostBuildRun_BlankCiRunUrl_OmitsTheParameter(string? ciRunUrl)
+    {
+        var (client, handler) = NewClient();
+
+        await client.PostBuildRunAsync(Hierarchy(), Events, ciRunUrl);
+
+        Assert.DoesNotContain("ciRunUrl", Assert.Single(handler.Sent).Query);
+    }
+
+    [Theory]
+    [InlineData("http://github.com/x/y/actions/runs/1")]
+    [InlineData("github.com/x/y/actions/runs/1")]
+    [InlineData("https://github.com/x y")]
+    [InlineData("file:///etc/passwd")]
+    public async Task PostBuildRun_InvalidCiRunUrl_Throws_WithoutSending(string ciRunUrl)
+    {
+        var (client, handler) = NewClient();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => client.PostBuildRunAsync(Hierarchy(), Events, ciRunUrl));
+        Assert.Equal("ciRunUrl", ex.ParamName);
+        Assert.Empty(handler.Sent);
+    }
+
+    [Fact]
+    public async Task PostBuildRun_CiRunUrlOver512_Throws()
+    {
+        var (client, _) = NewClient();
+        var url = "https://github.com/" + new string('a', 512 - "https://github.com/".Length + 1);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => client.PostBuildRunAsync(Hierarchy(), Events, url));
+    }
+
+    [Fact]
+    public async Task PostBuildRun_ReadsCiRunUrl_FromRecordedRun()
+    {
+        var (client, handler) = NewClient();
+        handler.Responder = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""{"componentVersionId":"{{CapturingHandler.ComponentVersionId}}","linesRead":3,"linesIgnored":0,"runs":[{"runId":"r1","status":"succeeded","targets":2,"replaced":false,"ciRunUrl":"https://ci.example/run/1"}]}""", Encoding.UTF8, "application/json"),
+        };
+
+        var resp = await client.PostBuildRunAsync(Hierarchy(), Events, "https://ci.example/run/1");
+
+        Assert.Equal("https://ci.example/run/1", Assert.Single(resp.Runs).CiRunUrl);
     }
 
     [Fact]

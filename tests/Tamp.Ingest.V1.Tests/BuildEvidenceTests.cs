@@ -55,6 +55,7 @@ public class BuildEvidenceTests
         "analysisCoverage": { "languages": 2, "gapLanguages": null, "observedAt": "2026-10-31T15:41:00+00:00",
                               "ingestedAt": "2026-10-31T15:46:40+00:00" },
         "scanUsage": { "observations": 0, "inputTokens": 0, "outputTokens": 0 },
+        "buildRuns": { "runs": 2, "latestRunId": "212d2fdf", "latestStatus": "failed", "latestDurationMs": 35700.5, "latestTargets": 6, "latestFailedTargets": ["Test"], "latestCiRunUrl": "https://github.com/tamp-build/tamp/actions/runs/1" },
         "conformanceVerdicts": 4, "diagnostics": 146
       } ]
     }
@@ -112,6 +113,10 @@ public class BuildEvidenceTests
         Assert.Null(b.ContainerImage);                               // null = not stored
         Assert.Equal(2, b.AnalysisCoverage!.Languages);
         Assert.Equal(0, b.ScanUsage!.InputTokens);
+        Assert.Equal(2, b.BuildRuns!.Runs);
+        Assert.Equal("failed", b.BuildRuns.LatestStatus);
+        Assert.Equal("Test", Assert.Single(b.BuildRuns.LatestFailedTargets));
+        Assert.Equal("https://github.com/tamp-build/tamp/actions/runs/1", b.BuildRuns.LatestCiRunUrl);
         Assert.Equal(4, b.ConformanceVerdicts);
         Assert.Equal(146, b.Diagnostics);
     }

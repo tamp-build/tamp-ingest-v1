@@ -11,7 +11,7 @@ namespace Tamp.Ingest.V1;
 /// <para>
 /// <strong>Wire shape (spec v1.2):</strong> every <c>/ingest/*</c> body carries
 /// the hierarchy tuple flat-inline at the root. No <c>?clientName=</c> / etc.
-/// query params, with one exception: <see cref="PostBuildRunAsync"/> sends a raw
+/// query params, with one exception: <see cref="PostBuildRunAsync(IngestHierarchy, string, string?, CancellationToken)"/> sends a raw
 /// event stream as its body, so its tuple travels in the query string. SBOM bodies are normalized (not raw CycloneDX) —
 /// pre-shape with <see cref="CycloneDxSbomMapper.BuildRequest"/>. Findings bodies
 /// are flat per-row (not raw SARIF) — pre-shape with
@@ -198,10 +198,34 @@ public sealed class TampIngestClient : TampApiClient
     /// <c>400</c> for a line that is not JSON, a schema major other than 1, or a body with no runs, and <c>413</c>
     /// for a body over 5 MB.
     /// </remarks>
-    public async Task<BuildRunIngestResponse> PostBuildRunAsync(IngestHierarchy hierarchy, string eventsNdjson, CancellationToken ct = default)
+    public Task<BuildRunIngestResponse> PostBuildRunAsync(IngestHierarchy hierarchy, string eventsNdjson, CancellationToken ct = default)
+        => PostBuildRunAsync(hierarchy, eventsNdjson, ciRunUrl: null, ct);
+
+    /// <summary>
+    /// <c>POST /ingest/build-run</c> with a link to the CI run that produced the stream (spec v1.4 §2.9, TFND-297). The sink
+    /// stores it on every run in the body and links it from the Build history page.
+    /// </summary>
+    /// <param name="hierarchy">As for <see cref="PostBuildRunAsync(IngestHierarchy, string, CancellationToken)"/>.</param>
+    /// <param name="eventsNdjson">As for <see cref="PostBuildRunAsync(IngestHierarchy, string, CancellationToken)"/>.</param>
+    /// <param name="ciRunUrl">
+    /// Absolute <c>https</c> URL of the CI run, at most 512 characters. <c>null</c> or blank sends no parameter: the sink
+    /// answers <c>400</c> to an explicit empty value, and re-posting a run without a URL clears the stored one.
+    /// </param>
+    /// <param name="ct">Cancellation.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="ciRunUrl"/> is not an absolute https URL or is over 512 characters; checked here so a bad value fails
+    /// before the upload rather than as a 400 after it.
+    /// </exception>
+    public async Task<BuildRunIngestResponse> PostBuildRunAsync(IngestHierarchy hierarchy, string eventsNdjson, string? ciRunUrl, CancellationToken ct = default)
     {
         if (hierarchy is null) throw new ArgumentNullException(nameof(hierarchy));
         if (string.IsNullOrWhiteSpace(eventsNdjson)) throw new ArgumentException("eventsNdjson must be non-empty.", nameof(eventsNdjson));
+        ciRunUrl = string.IsNullOrWhiteSpace(ciRunUrl) ? null : ciRunUrl;
+        if (ciRunUrl is not null && (ciRunUrl.Length > 512
+            || !Uri.TryCreate(ciRunUrl, UriKind.Absolute, out var ciUri)
+            || ciUri.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(ciUri.Host)
+            || ciRunUrl.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
+            throw new ArgumentException("ciRunUrl must be an absolute https URL of at most 512 characters.", nameof(ciRunUrl));
 
         var query = new List<string>(8);
         void Add(string name, string? value)
@@ -216,6 +240,7 @@ public sealed class TampIngestClient : TampApiClient
         Add("buildId", hierarchy.BuildId);
         Add("pullRequestRef", hierarchy.PullRequestRef);
         Add("flavor", hierarchy.Flavor);
+        Add("ciRunUrl", ciRunUrl);
 
         var uri = "/ingest/build-run?" + string.Join("&", query);
         using var request = new HttpRequestMessage(HttpMethod.Post, uri)
