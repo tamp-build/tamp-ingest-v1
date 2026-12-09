@@ -106,6 +106,50 @@ public class BuildRunIngestTests
         Assert.Contains("line 3 is not JSON", ex.ResponseBody);
     }
 
+    [Fact]
+    public async Task PostBuildRun_NullHierarchy_Throws_WithoutSending()
+    {
+        var (client, handler) = NewClient();
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => client.PostBuildRunAsync(null!, Events));
+        Assert.Empty(handler.Sent);
+    }
+
+    [Fact]
+    public async Task PostBuildRun_EmptySuccessBody_ThrowsApiException()
+    {
+        var (client, handler) = NewClient();
+        handler.Responder = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("", Encoding.UTF8, "application/json") };
+
+        var ex = await Assert.ThrowsAsync<ApiException>(() => client.PostBuildRunAsync(Hierarchy(), Events));
+        Assert.Contains("response was empty", ex.Message);
+    }
+
+    [Fact]
+    public async Task PostBuildRun_NullJsonBody_ThrowsApiException()
+    {
+        var (client, handler) = NewClient();
+        handler.Responder = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("null", Encoding.UTF8, "application/json") };
+
+        var ex = await Assert.ThrowsAsync<ApiException>(() => client.PostBuildRunAsync(Hierarchy(), Events));
+        Assert.Contains("deserialized to null", ex.Message);
+    }
+
+    [Fact]
+    public async Task PostBuildRun_ResponseWithoutRuns_ReadsAsEmpty()
+    {
+        var (client, handler) = NewClient();
+        handler.Responder = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""{"componentVersionId":"{{CapturingHandler.ComponentVersionId}}","linesRead":0,"linesIgnored":0}""", Encoding.UTF8, "application/json"),
+        };
+
+        var resp = await client.PostBuildRunAsync(Hierarchy(), Events);
+
+        Assert.Empty(resp.Runs);
+        Assert.Null(resp.Build);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
