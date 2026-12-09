@@ -34,6 +34,8 @@ internal sealed class CapturingHandler : HttpMessageHandler
                 $$"""{"componentVersionId":"{{ComponentVersionId}}","testRunReportId":"{{ReportId}}","suitesCount":2,"casesCount":56}""",
             "/ingest/scan-runs" =>
                 $$"""{"componentVersionId":"{{ComponentVersionId}}","receiptsUpserted":4}""",
+            "/ingest/build-run" =>
+                $$"""{"componentVersionId":"{{ComponentVersionId}}","linesRead":9,"linesIgnored":3,"runs":[{"runId":"r-1","buildId":"b-1","status":"succeeded","targets":2,"durationMs":1234.5,"replaced":false}],"build":{"componentVersionId":"{{ComponentVersionId}}","versionString":"1.2.3","commitSha":"6651019abcdef6651019abcdef6651019abcdef0","flavor":null,"branch":"main","pullRequestRef":null,"createdAt":"2026-12-09T15:00:00+00:00"} }""",
             "/ingest/posture" =>
                 $$"""{"projectId":"{{ProjectId}}","accepted":5,"created":2,"updated":3}""",
             _ when path.StartsWith("/ingest/sbom-snapshots/", StringComparison.Ordinal) && path.EndsWith("/provenance", StringComparison.Ordinal) =>

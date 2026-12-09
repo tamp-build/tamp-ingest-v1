@@ -96,6 +96,7 @@ Every endpoint takes the flat hierarchy tuple inline in the body. No query param
 | `PostScanRunsAsync` | POST | `/ingest/scan-runs` | `ScanRunsIngestRequest` (hierarchy + `receipts[]`) → `ScanRunsIngestResponse` |
 | `PostSbomVulnerabilitiesUpsertAsync` | POST | `/sbom-vulnerabilities/upsert` *(no `/ingest/` prefix)* | `SbomVulnerabilitiesUpsertRequest` (`snapshotId` + `vulnerabilities[]`) → `SbomVulnerabilitiesUpsertResponse` |
 | `PostPostureAsync` | POST | `/ingest/posture` | `PostureIngestRequest` (`client` + `project` + `source` + `observations[]`; **no build/commit hierarchy** — posture is repo/org-scoped) → `PostureIngestResponse` |
+| `PostBuildRunAsync` | POST | `/ingest/build-run` | `IngestHierarchy` + the raw `--events` NDJSON (**tuple in the query string**, body verbatim as `application/x-ndjson`; several runs may be concatenated, re-posting a `runId` replaces it) → `BuildRunIngestResponse` (`linesRead`, `linesIgnored`, `runs[]`, `build`) |
 | `ReadBuildEvidenceAsync` | **GET** | `/ingest/builds/{commitSha}` (full sha or 7+ hex prefix; `?project=&client=&flavor=&pullRequestRef=`) | none → `BuildEvidenceResponse?` (everything the sink holds per build; `null` on 404) |
 
 Every method returns the sink's typed response (0.5.0+). Log it: it tells you **what was stored and which build
