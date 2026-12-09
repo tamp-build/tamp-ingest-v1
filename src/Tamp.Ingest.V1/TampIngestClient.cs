@@ -11,7 +11,8 @@ namespace Tamp.Ingest.V1;
 /// <para>
 /// <strong>Wire shape (spec v1.2):</strong> every <c>/ingest/*</c> body carries
 /// the hierarchy tuple flat-inline at the root. No <c>?clientName=</c> / etc.
-/// query params anywhere. SBOM bodies are normalized (not raw CycloneDX) —
+/// query params, with one exception: <see cref="PostBuildRunAsync"/> sends a raw
+/// event stream as its body, so its tuple travels in the query string. SBOM bodies are normalized (not raw CycloneDX) —
 /// pre-shape with <see cref="CycloneDxSbomMapper.BuildRequest"/>. Findings bodies
 /// are flat per-row (not raw SARIF) — pre-shape with
 /// <see cref="SarifFindingsMapper.BuildRequest"/>.
@@ -175,6 +176,63 @@ public sealed class TampIngestClient : TampApiClient
     {
         if (request is null) throw new ArgumentNullException(nameof(request));
         return PostJsonAsync<PostureIngestResponse>("/ingest/posture", request, ct);
+    }
+
+    /// <summary>
+    /// <c>POST /ingest/build-run</c>: record a build's status and timings from Tamp's own event stream (spec v1.4
+    /// §2.9, TAM-301). This is the role tamp-beacon held before it was retired.
+    /// </summary>
+    /// <param name="hierarchy">
+    /// The build the runs belong to. <see cref="IngestHierarchy.Client"/>, <see cref="IngestHierarchy.Project"/>
+    /// and <see cref="IngestHierarchy.Version"/> are required. Commit, branch, build id, pull-request ref and
+    /// flavor are sent when set. <see cref="IngestHierarchy.Component"/>, <see cref="IngestHierarchy.ComponentKind"/>
+    /// and <see cref="IngestHierarchy.Actor"/> are not part of this route and are not sent.
+    /// </param>
+    /// <param name="eventsNdjson">
+    /// The NDJSON written by <c>--events &lt;path&gt;</c> / <c>TAMP_EVENTS</c>, unmodified. Several runs' files may be
+    /// concatenated into one body; the sink groups lines by <c>runId</c>, and re-posting a <c>runId</c> replaces it.
+    /// </param>
+    /// <param name="ct">Cancellation.</param>
+    /// <remarks>
+    /// The sink reads <c>build.*</c> and <c>target.*</c> events and counts every other line as ignored. It answers
+    /// <c>400</c> for a line that is not JSON, a schema major other than 1, or a body with no runs, and <c>413</c>
+    /// for a body over 5 MB.
+    /// </remarks>
+    public async Task<BuildRunIngestResponse> PostBuildRunAsync(IngestHierarchy hierarchy, string eventsNdjson, CancellationToken ct = default)
+    {
+        if (hierarchy is null) throw new ArgumentNullException(nameof(hierarchy));
+        if (string.IsNullOrWhiteSpace(eventsNdjson)) throw new ArgumentException("eventsNdjson must be non-empty.", nameof(eventsNdjson));
+
+        var query = new List<string>(8);
+        void Add(string name, string? value)
+        {
+            if (!string.IsNullOrEmpty(value)) query.Add($"{name}={Uri.EscapeDataString(value)}");
+        }
+        Add("client", hierarchy.Client);
+        Add("project", hierarchy.Project);
+        Add("version", hierarchy.Version);
+        Add("commitSha", hierarchy.CommitSha);
+        Add("branch", hierarchy.Branch);
+        Add("buildId", hierarchy.BuildId);
+        Add("pullRequestRef", hierarchy.PullRequestRef);
+        Add("flavor", hierarchy.Flavor);
+
+        var uri = "/ingest/build-run?" + string.Join("&", query);
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+        {
+            // The sink rejects a body without an NDJSON-compatible content type before it checks auth.
+            Content = new System.Net.Http.StringContent(eventsNdjson, System.Text.Encoding.UTF8, "application/x-ndjson"),
+        };
+        using var response = await SendRawAsync(request, ct: ct).ConfigureAwait(false);
+        await ThrowIfNotSuccessAsync(response, "POST /ingest/build-run", ct).ConfigureAwait(false);
+
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(body))
+            throw new ApiException(response.StatusCode, response.RequestMessage?.RequestUri?.ToString(), HttpMethod.Post.Method, null,
+                "Expected JSON body for POST /ingest/build-run but response was empty.");
+        return System.Text.Json.JsonSerializer.Deserialize<BuildRunIngestResponse>(body, JsonOptions)
+            ?? throw new ApiException(response.StatusCode, response.RequestMessage?.RequestUri?.ToString(), HttpMethod.Post.Method, body,
+                "JSON for POST /ingest/build-run deserialized to null.");
     }
 
     /// <summary>
