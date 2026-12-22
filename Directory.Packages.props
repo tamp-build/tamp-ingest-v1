@@ -9,7 +9,7 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
-    <PackageVersion Include="Bogus" Version="35.6.1" />
+    <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
   </ItemGroup>
 
@@ -18,15 +18,15 @@
   </ItemGroup>
 
   <ItemGroup Label="Tamp packages">
-    <PackageVersion Include="Tamp.Core" Version="1.21.1" />
+    <PackageVersion Include="Tamp.Core" Version="1.21.2" />
     <PackageVersion Include="Tamp.SonarScanner.V10" Version="0.4.0" />
-    <PackageVersion Include="Tamp.Http" Version="0.2.0" />
-    <PackageVersion Include="Tamp.Sarif" Version="1.21.1" />
-    <PackageVersion Include="Tamp.Sbom" Version="1.21.1" />
-    <PackageVersion Include="Tamp.NetCli.V10" Version="1.21.1" />
-    <PackageVersion Include="Tamp.Components" Version="1.21.1" />
-    <PackageVersion Include="Tamp.Components.NetCli.V10" Version="1.21.1" />
-    <PackageVersion Include="Tamp.Telegram" Version="0.1.0" />
+    <PackageVersion Include="Tamp.Http" Version="0.3.0" />
+    <PackageVersion Include="Tamp.Sarif" Version="1.21.2" />
+    <PackageVersion Include="Tamp.Sbom" Version="1.21.2" />
+    <PackageVersion Include="Tamp.NetCli.V10" Version="1.21.2" />
+    <PackageVersion Include="Tamp.Components" Version="1.21.2" />
+    <PackageVersion Include="Tamp.Components.NetCli.V10" Version="1.21.2" />
+    <PackageVersion Include="Tamp.Telegram" Version="0.2.0" />
   </ItemGroup>
 
 </Project>
