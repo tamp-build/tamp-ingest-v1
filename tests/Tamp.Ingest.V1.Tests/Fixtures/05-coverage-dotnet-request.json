@@ -26,7 +26,7 @@
       "classes": [
         {
           "fullName": "Tamp.Findings.Domain.Risk.RiskScorer",
-          "sourceFile": "src/Tamp.Findings.Domain/Risk/RiskScorer.cs",
+          "sourceFileRelativePath": "src/Tamp.Findings.Domain/Risk/RiskScorer.cs",
           "sequenceCoverage": 91.2,
           "coveredSequences": 145,
           "totalSequences": 159,

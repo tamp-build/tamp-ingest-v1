@@ -99,6 +99,7 @@ public class FixtureRoundTripTests
         Assert.Single(req.Modules);
         Assert.Single(req.Modules[0].Classes);
         Assert.Equal(13, req.Modules[0].Classes[0].VisitedLines.Count);
+        Assert.Equal("src/Tamp.Findings.Domain/Risk/RiskScorer.cs", req.Modules[0].Classes[0].SourceFileRelativePath);
         Assert.NotNull(req.SourceFiles);
         Assert.Single(req.SourceFiles!);
 

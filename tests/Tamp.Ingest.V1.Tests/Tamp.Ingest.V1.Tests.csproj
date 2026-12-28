@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- 11 golden fixtures captured from production tamp.findings sink. Round-trip them in tests. -->
     <None Update="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Every JSON member the sink reads, per request type. The header of the file says where it comes from. -->
+    <None Update="Fixtures\sink-request-members.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
