@@ -114,6 +114,27 @@ var build = evidence?.Builds.SingleOrDefault(b => b.Build.Flavor is null && b.Bu
 if (build?.Coverage is null || build.TestResults is null) throw new Exception("ingest did not land");
 ```
 
+### Per-class coverage (0.10.0+)
+
+The sink stores a class only when its `SourceFileRelativePath` is also the `RelativePath` of an entry in `SourceFiles`. It
+skips any other class without an error, so compare `ClassesCount` with what you sent:
+
+```csharp
+var stored = await ingest.PostCoverageAsync(new CoverageIngestRequest
+{
+    // ... hierarchy, tool and overall numbers ...
+    Modules = [new CoverageModule
+    {
+        // ... name and module numbers ...
+        Classes = [new CoverageClass { SourceFileRelativePath = "src/Foo.cs", /* ... */ }],
+    }],
+    SourceFiles = [new CoverageSourceFile { RelativePath = "src/Foo.cs", SourceText = File.ReadAllText("src/Foo.cs") }],
+});
+Console.WriteLine($"classes stored: {stored.ClassesCount}");
+```
+
+Versions before 0.10.0 sent the path under a name the sink does not read, so no class was ever stored.
+
 ### Timeouts (0.5.0+)
 
 `TampIngestClient` sets `RequestTimeout` to `TampIngestClient.DefaultIngestTimeout` (**5 minutes**), because

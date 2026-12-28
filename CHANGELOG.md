@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28 - per-class coverage reaches the sink
+
+### Fixed
+
+- **`PostCoverageAsync` delivered no per-class coverage** (#28). The path of a class went out as `sourceFile`, but the sink reads `sourceFileRelativePath`. It skips a class without a path and does not report it, so the call returned 200 with `classesCount: 0`. The overall and per-module numbers were stored; the class rows and the line-level source overlay were not.
+  - **Who was affected:** every caller of `PostCoverageAsync` that sent classes. Raw Cobertura or OpenCover files posted to `/ingest/coverage/raw` do not go through this type and were not affected.
+  - **After upgrading:** existing code works after a rebuild or a package update, because `SourceFile` now sets the new property. Post the report again for a build whose class rows you need; the sink replaces the stored report. Check `ClassesCount` in the response.
+  - **Source files are needed too:** the sink stores a class only when its path is also the `RelativePath` of an entry in `SourceFiles`. The XML docs now say so.
+
+### Added
+
+- **`CoverageClass.SourceFileRelativePath`**, sent as `sourceFileRelativePath`.
+
+### Deprecated
+
+- **`CoverageClass.SourceFile`** forwards to `SourceFileRelativePath` and gives compiler warning CS0618. It is no longer a JSON member: a saved request that has `sourceFile` in it must be renamed to `sourceFileRelativePath` before it is read back into `CoverageIngestRequest`.
+
 ## [0.9.1] - 2026-12-25 - built against Tamp 1.21.2 and Tamp.Http 0.3.0
 
 ### Changed

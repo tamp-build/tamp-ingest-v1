@@ -26,7 +26,7 @@
       "classes": [
         {
           "fullName": "web/src/lib/api.ts",
-          "sourceFile": "web/src/lib/api.ts",
+          "sourceFileRelativePath": "web/src/lib/api.ts",
           "sequenceCoverage": 12.0,
           "coveredSequences": 24,
           "totalSequences": 200,

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Tamp.Ingest.V1;
 
 /// <summary>
@@ -38,7 +40,12 @@ public sealed record CoverageIngestRequest
     /// <summary>Per-module breakdown (assembly / package).</summary>
     public required IReadOnlyList<CoverageModule> Modules { get; init; }
 
-    /// <summary>Optional source-text payload for the coverage source viewer.</summary>
+    /// <summary>
+    /// Source text for the coverage source viewer. Optional on the wire, but the sink stores a
+    /// <see cref="CoverageClass"/> only when its <see cref="CoverageClass.SourceFileRelativePath"/> matches the
+    /// <see cref="CoverageSourceFile.RelativePath"/> of an entry here. Without this list only the overall and
+    /// per-module numbers are stored.
+    /// </summary>
     public IReadOnlyList<CoverageSourceFile>? SourceFiles { get; init; }
 }
 
@@ -52,11 +59,32 @@ public sealed record CoverageModule
     public required IReadOnlyList<CoverageClass> Classes { get; init; }
 }
 
+/// <summary>Coverage of one class (or one TS/JS file) within a <see cref="CoverageModule"/>.</summary>
+/// <remarks>
+/// The sink skips a class it cannot place, without an error: one with a blank <see cref="FullName"/>, one with a blank
+/// <see cref="SourceFileRelativePath"/>, and one whose path is not also in <see cref="CoverageIngestRequest.SourceFiles"/>.
+/// Compare <see cref="CoverageIngestResponse.ClassesCount"/> with the number sent to see whether any were skipped.
+/// </remarks>
 public sealed record CoverageClass
 {
     /// <summary>Fully-qualified class name or source-file path (TS/JS).</summary>
     public required string FullName { get; init; }
-    public string? SourceFile { get; init; }
+    /// <summary>
+    /// Path of the file that holds the class, relative to the repository root. It must equal (ignoring case) the
+    /// <see cref="CoverageSourceFile.RelativePath"/> of an entry in <see cref="CoverageIngestRequest.SourceFiles"/>, or
+    /// the sink does not store the class.
+    /// </summary>
+    public string? SourceFileRelativePath { get; init; }
+
+    /// <summary>Old name of <see cref="SourceFileRelativePath"/>. Reads and sets that property; not a member of the JSON.</summary>
+    [Obsolete("Use SourceFileRelativePath, the name the sink reads. SourceFile forwards to it.")]
+    [JsonIgnore]
+    public string? SourceFile
+    {
+        get => SourceFileRelativePath;
+        init => SourceFileRelativePath = value;
+    }
+
     public required decimal SequenceCoverage { get; init; }
     public required int CoveredSequences { get; init; }
     public required int TotalSequences { get; init; }
