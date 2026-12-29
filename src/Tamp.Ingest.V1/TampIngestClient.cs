@@ -34,7 +34,7 @@ public sealed class TampIngestClient : TampApiClient
     /// </summary>
     /// <param name="baseUri">The ingest sink base URI (e.g. <c>https://tamp-findings.brewingcoder.com</c>).</param>
     /// <param name="token">Bearer token (<c>cli_</c>… or <c>prj_</c>…).</param>
-    /// <param name="httpClient">Optional shared <see cref="HttpClient"/>. When null the client owns its own.</param>
+    /// <param name="httpClient">Optional shared <see cref="HttpClient"/>, which is not modified. When null the client owns its own.</param>
     /// <remarks>
     /// <see cref="TampApiClient.RequestTimeout"/> defaults to <see cref="DefaultIngestTimeout"/>. If you pass
     /// <paramref name="httpClient"/>, its own <see cref="HttpClient.Timeout"/> (100 s unless you changed it)

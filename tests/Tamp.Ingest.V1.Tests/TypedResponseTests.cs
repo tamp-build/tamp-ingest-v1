@@ -159,11 +159,13 @@ public class TypedResponseTests
     }
 
     [Fact]
-    public void User_Agent_Reports_The_Real_Package_Version()
+    public async Task User_Agent_Reports_The_Real_Package_Version()
     {
-        var http = new HttpClient(new CapturingHandler());
-        using var _ = new TampIngestClient(BaseUri, Token, http);
-        var ua = http.DefaultRequestHeaders.UserAgent.ToString();
+        // Read it from the request: the client does not write to an injected HttpClient (#44).
+        var handler = new CapturingHandler();
+        using var client = new TampIngestClient(BaseUri, Token, new HttpClient(handler));
+        await client.PostBuildRunAsync(new IngestHierarchy { Client = "c", Project = "p", Component = "comp", Version = "v" }, "{}");
+        var ua = Assert.Single(handler.Sent).UserAgent;
         Assert.Matches(@"^Tamp\.Ingest\.V1/\d+\.\d+\.\d+$", ua);   // no "+sha" build metadata
         Assert.NotEqual("Tamp.Ingest.V1/0.2.0", ua);                     // the old hard-coded value
     }
