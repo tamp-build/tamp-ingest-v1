@@ -144,6 +144,12 @@ Failures state the elapsed time, the endpoint and the innermost cause (Tamp.Http
 > **If you pass your own `HttpClient`**, its `Timeout` (100 s by default) still applies and wins when it's shorter.
 > Either don't pass one, or set `http.Timeout = Timeout.InfiniteTimeSpan` so that `RequestTimeout` governs.
 
+### Sharing an HttpClient (0.10.1+)
+
+Clients for different sinks, or with different tokens, can share one `HttpClient`. Each sends to its own base URL with its
+own token, and the `HttpClient` is not modified. **Before 0.10.1, the later clients' requests and tokens went to the first client's
+host;** see the [CHANGELOG](CHANGELOG.md) for what to check.
+
 ## Mapper helpers
 
 The sink doesn't speak raw SARIF or raw CycloneDX. Two static mapper helpers do the reshape:

@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-28 - clients that share an `HttpClient` each send to their own sink
+
+### Fixed
+
+- **A client on a shared `HttpClient` could send its evidence and its token to another client's host.** The cause was in `Tamp.Http` (tamp-build/tamp-http#19); this version moves from `Tamp.Http` 0.3.0 to 0.3.1. The first client set the `BaseAddress` of the `HttpClient`, and every later client sent there.
+  - **Who was affected:** you, if you passed one `HttpClient` to two `TampIngestClient`s for different sinks, to a `TampIngestClient` and a client from another package built on `Tamp.Http`, or passed one that already had another `BaseAddress`. A client without the `httpClient` argument was not affected, and neither were clients for the same sink.
+  - **What to do:** replace the ingest token (`cli_…` or `prj_…`) of each client that was not the first one, unless you trust the host that received it. If that host was a sink that accepted the token, the evidence is stored there and not where you meant it to go.
+  - **After upgrading:** no code change is needed. The requests of a client that does not share its `HttpClient` are the same as those of 0.10.0, apart from the version in `User-Agent`. If you set default headers of your own on an `HttpClient` you pass in, the same values are sent, but the order can differ: your `User-Agent` and `Accept` now always come before the client's, and your other headers after them.
+
+### Changed
+
+- **An `HttpClient` you pass in is no longer modified.** Code that read `BaseAddress` or the default headers from it after constructing a client must read `BaseUri`, or look at the request (#44).
+
 ## [0.10.0] - 2026-12-28 - per-class coverage reaches the sink
 
 ### Fixed

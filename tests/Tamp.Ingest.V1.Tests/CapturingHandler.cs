@@ -52,7 +52,10 @@ internal sealed class CapturingHandler : HttpMessageHandler
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var contentType = request.Content?.Headers.ContentType?.MediaType;
         var authHeader = request.Headers.Authorization?.ToString();
-        Sent.Add(new CapturedRequest(request.Method, request.RequestUri!, body, contentType, authHeader));
+        Sent.Add(new CapturedRequest(request.Method, request.RequestUri!, body, contentType, authHeader)
+        {
+            UserAgent = request.Headers.UserAgent.ToString(),
+        });
         return Responder(request);
     }
 }
@@ -61,4 +64,5 @@ internal sealed record CapturedRequest(HttpMethod Method, Uri Uri, string? Body,
 {
     public string Path => Uri.AbsolutePath;
     public string Query => Uri.Query;
+    public string UserAgent { get; init; } = "";
 }
